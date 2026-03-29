@@ -6,6 +6,7 @@ from dataclasses import dataclass
 from typing import Callable
 from src.graph.incident_response.graph import build_incident_response_graph
 from src.graph.jira_testrail_slack.graph import build_graph
+from src.graph.ac_auditor.graph import build_graph as build_ac_auditor_graph
 
 @dataclass
 class PipelineConfig:
@@ -45,6 +46,23 @@ def run_jira_testrail_slack(jira_key: str) -> dict:
         "errors": [],
     })
 
+def run_ac_auditor(_input: str = "") -> dict:
+    graph = build_ac_auditor_graph()
+    return graph.invoke({
+        "next_agent": "",
+        "stories": None,
+        "parsed_acs": None,
+        "ac_scores": None,
+        "stories_with_gaps": None,
+        "suggested_acs": None,
+        "slack_message_ts": None,
+        "retrieved_context": None,
+        "past_audit_scores": None,
+        "summary_report": "",
+        "steps_completed": [],
+        "errors": [],
+    })
+
 PIPELINE_REGISTRY: list[PipelineConfig] = [
     PipelineConfig(
         name="Incident Response",
@@ -53,9 +71,15 @@ PIPELINE_REGISTRY: list[PipelineConfig] = [
         run_fn=run_incident_response
     ),
     PipelineConfig(
-    name="Jira → TestRail → Slack",
-    input_type="jira_key",
-    description="Fetch a Jira ticket, generate test cases, push to TestRail, notify Slack.",
-    run_fn=run_jira_testrail_slack,
-),
+        name="Jira → TestRail → Slack",
+        input_type="jira_key",
+        description="Fetch a Jira ticket, generate test cases, push to TestRail, notify Slack.",
+        run_fn=run_jira_testrail_slack,
+    ),
+    PipelineConfig(
+        name="AC Completeness Auditor",
+        input_type="none",
+        description="Audit acceptance criteria across all Jira stories and post improvement suggestions to Slack.",
+        run_fn=run_ac_auditor,
+    ),
 ]
